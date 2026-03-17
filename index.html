@@ -76,7 +76,181 @@
 </div>
 
 <script>
+    const GAS_URL = '<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>あなたにぴったりの勉強法診断</title>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4A90E2;
+            --bg-color: #E3F2FD;
+            --white: #ffffff;
+            --text-color: #333;
+        }
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        #app {
+            background: var(--white);
+            width: 90%;
+            max-width: 500px;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        h1 { color: var(--primary-color); font-size: 1.5rem; }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 1rem;
+            margin: 10px 0;
+            border: 2px solid var(--primary-color);
+            background: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        .btn:hover { background: var(--primary-color); color: white; }
+        .hidden { display: none; }
+        .result-icon { font-size: 4rem; margin: 1rem 0; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="start-screen">
+        <h1>あなたにぴったりの勉強法診断</h1>
+        <p>あなたの性格や学習スタイルから、最適な勉強法を見つけます</p>
+        <button class="btn" onclick="startQuiz()">診断をはじめる！</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <p id="question-text"></p>
+        <button class="btn" onclick="answer(true)">あてはまる</button>
+        <button class="btn" onclick="answer(false)">あてはまらない</button>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h2>診断結果</h2>
+        <div id="result-icon" class="result-icon"></div>
+        <h3 id="result-title"></h3>
+        <p id="result-desc"></p>
+        <hr>
+        <div id="result-advice" style="text-align: left;"></div>
+        <button class="btn" onclick="location.reload()">もう一度診断する</button>
+    </div>
+</div>
+
+<script>
     const GAS_URL = 'YOUR_GAS_WEB_APP_URL_HERE'; // 後で差し替え
+
+    const types = [
+        { id: 'visual', name: '視覚型学習者', icon: '👁️', desc: '図やグラフで理解するのが得意。カラフルなノートを作るのがおすすめ！', advice: ['マインドマップを使って情報を整理しよう', 'カラーペンで重要な箇所を色分けするのが効果的', 'YouTube動画や図解を積極的に活用しよう'] },
+        { id: 'audio', name: '聴覚型学習者', icon: '🎧', desc: '聞いて理解するのが得意。音読や講義形式がおすすめ！', advice: ['声に出して読む「音読勉強法」が効果的', '友達に説明することで理解が深まる', '軽いBGMをかけながら勉強すると集中しやすい'] },
+        { id: 'kinesthetic', name: '体験型学習者', icon: '✍️', desc: '実際に書いたり体を動かしたりすることで理解が深まるタイプ。反復練習や実験が向いています！', advice: ['何度も書いて覚える「反復書き取り」が効果特的', '実験や体験型の学習に積極的に参加しよう', 'ポモドーロ法（25分集中+5分休憩）で集中力UP'] },
+        { id: 'readwrite', name: '読み書き型学習者', icon: '📖', desc: '文章を読んで整理することが得意。ノートにまとめることで理解が深まるタイプです。', advice: ['丁寧にノートを取り、自分の言葉でまとめ直そう', '箇条書きやリストで情報を整理するのが効果的', '問題を自分で作って解く「自作問題法」がおすすめ'] },
+        { id: 'logical', name: '論理型学習者', icon: '🧩', desc: '理由や仕組みから理解するのが得意。「なぜ？」を追求することで力を発揮するタイプです。', advice: ['「なぜそうなるのか」を徹底的に調べてみよう', '原理・原則から覚えることで応用力がつく', '問題を解く前に「解法の流れ」を考える習慣をつけよう'] }
+    ];
+
+    const questions = [
+        { text: "教科書の図やイラストに目が止まることが多い", type: "visual" },
+        { text: "授業を聞いているだけで内容がスッと入ってくることが多い", type: "audio" },
+        { text: "実際に手を動かしてやってみることで理解できることが多い", type: "kinesthetic" },
+        { text: "教科書や参考書を読んで自分でまとめるのが好き", type: "readwrite" },
+        { text: "「なぜそうなるのか」理由がわかると納得できる", type: "logical" }
+    ];
+
+    let currentStep = 0;
+    let scores = { visual: 0, audio: 0, kinesthetic: 0, readwrite: 0, logical: 0 };
+
+    function startQuiz() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        document.getElementById('question-text').innerText = `Q${currentStep + 1}: ${questions[currentStep].text}`;
+    }
+
+    function answer(isYes) {
+        if (isYes) {
+            scores[questions[currentStep].type]++;
+        }
+        currentStep++;
+        if (currentStep < questions.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    async function showResult() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        // 一番スコアが高いタイプを判定
+        let maxType = types[0];
+        let maxScore = -1;
+        for (let t of types) {
+            if (scores[t.id] > maxScore) {
+                maxScore = scores[t.id];
+                maxType = t;
+            }
+        }
+
+        document.getElementById('result-icon').innerText = maxType.icon;
+        document.getElementById('result-title').innerText = maxType.name;
+        document.getElementById('result-desc').innerText = maxType.desc;
+        document.getElementById('result-advice').innerHTML = maxType.advice.map(a => `<li>${a}</li>`).join('');
+
+        // データ送信（CORS対策版）
+        sendData(maxType.name);
+    }
+
+    async function sendData(resultType) {
+        try {
+            // 地域情報の取得（外部API利用）
+            const geoRes = await fetch('https://ipapi.co/json/');
+            const geoData = await geoRes.json();
+
+            const payload = {
+                timestamp: new Date().toLocaleString('ja-JP'),
+                result: resultType,
+                scores: JSON.stringify(scores),
+                location: `${geoData.region}, ${geoData.city}`,
+                device: navigator.userAgent
+            };
+
+            const formData = new URLSearchParams();
+            formData.append('data', JSON.stringify(payload));
+
+            await fetch(GAS_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: formData
+            });
+            console.log("Data sent successfully (no-cors)");
+        } catch (e) {
+            console.error("Error sending data:", e);
+        }
+    }
+</script>
+
+</body>
+</html>'; // 後で差し替え
 
     const types = [
         { id: 'visual', name: '視覚型学習者', icon: '👁️', desc: '図やグラフで理解するのが得意。カラフルなノートを作るのがおすすめ！', advice: ['マインドマップを使って情報を整理しよう', 'カラーペンで重要な箇所を色分けするのが効果的', 'YouTube動画や図解を積極的に活用しよう'] },
